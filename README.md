@@ -4,6 +4,10 @@
 
 **Soft gate + `steer_d`** on frozen Qwen2.5-7B-Instruct (FOLFOX Yes/No testbed).
 
+[![Open the v18 Soft gate + steer demo](demos/v18/preview.png)](https://udonsikalu.github.io/cxr-mi-sprints/)
+
+*Click the image to open the live demo.*
+
 | | |
 |--|--|
 | **Open the demo** | https://udonsikalu.github.io/cxr-mi-sprints/ |
