@@ -8,8 +8,6 @@
 
 *Click the image to open the live demo.*
 
-What you will see: Gate **OFF / status / Soft**, one write (`steer_d`), α slider, and the layer-27 SAE map. Soft is the working selective controller (closes contradiction leaks that status alone false-opens).
-
 ---
 
 ## Why this started
