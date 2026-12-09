@@ -1,12 +1,12 @@
 # CXR mechanistic interpretability — weekly sprints
 
-## Live demo (v18) — start here
+## Soft-gate selective steering
 
-**Soft gate + `steer_d`** on frozen Qwen2.5-7B-Instruct (FOLFOX Yes/No testbed).
+Interactive FOLFOX Yes/No demo on frozen Qwen2.5-7B-Instruct — Soft gate + `steer_d` (v18).
 
-[![Open the v18 Soft gate + steer demo](demos/v18/preview.png)](https://udonsikalu.github.io/cxr-mi-sprints/)
+[![Open Soft-gate selective steering demo](demos/v18/preview.png)](https://udonsikalu.github.io/cxr-mi-sprints/)
 
-*Click the image to open the live demo.*
+*Click the image to open the interactive demo.*
 
 ---
 
