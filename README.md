@@ -1,15 +1,5 @@
 # CXR mechanistic interpretability — weekly sprints
 
-## Soft-gate selective steering
-
-Interactive FOLFOX Yes/No demo on frozen Qwen2.5-7B-Instruct — Soft gate + steer_d (v18).
-
-[![Open Soft-gate selective steering demo](demos/v18/preview.png)](https://udonsikalu.github.io/cxr-mi-sprints/demos/v18/)
-
-Click the image to open the interactive demo.
-
----
-
 ## Why this started
 
 CXR reads oncology doctors' notes and asks a language model questions about them (treatment given, failed, stopped). The facts are in the note. The answers were sometimes still wrong. That mismatch is a neural-symbolic failure: symbols in, wrong next token out.
@@ -35,3 +25,11 @@ This repo is the public write-up of that loop.
 
 - Teaching notebooks: [notebooks/](notebooks/)
 - Sprint logs: [sprints/](sprints/)
+
+## Soft-gate selective steering
+
+Interactive FOLFOX Yes/No demo on frozen Qwen2.5-7B-Instruct — Soft gate + steer_d (v18).
+
+[![Open Soft-gate selective steering demo](demos/v18/preview.png)](https://udonsikalu.github.io/cxr-mi-sprints/demos/v18/)
+
+Click the image to open the interactive demo.
