@@ -4,7 +4,7 @@
 
 Interactive FOLFOX selective-steering UI (precomputed margins + SAE atlas).
 
-- Live: https://udonsikalu.github.io/cxr-mi-sprints/
+- Live: https://udonsikalu.github.io/cxr-mi-sprints/demos/v18/
 - Files: [`v18/`](v18/)
 
 Local:

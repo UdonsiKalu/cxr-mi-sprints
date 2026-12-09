@@ -4,7 +4,7 @@
 
 Interactive FOLFOX Yes/No demo on frozen Qwen2.5-7B-Instruct — Soft gate + `steer_d` (v18).
 
-[![Open Soft-gate selective steering demo](demos/v18/preview.png)](https://udonsikalu.github.io/cxr-mi-sprints/)
+[![Open Soft-gate selective steering demo](demos/v18/preview.png)](https://udonsikalu.github.io/cxr-mi-sprints/demos/v18/)
 
 *Click the image to open the interactive demo.*
 
@@ -52,5 +52,3 @@ Read activations. Do not write the forward. **L2 = Euclidean norm**, not “laye
 | 11 | Per-head analysis | [`11_per_head`](notebooks/02_observe/representation/11_per_head.ipynb) | The same, one attention head at a time |
 | 12 | MLP features | [`12_mlp_features`](notebooks/02_observe/representation/12_mlp_features.ipynb) | What the MLP writes into the residual |
 | 13 | Residual decomposition | [`13_residual_decomposition`](notebooks/02_observe/representation/13_residual_decomposition.ipynb) | Split `h` into attn + MLP + residual pieces |
-
-Detailed chapters: [`curriculum.md`](curriculum.md).
