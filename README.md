@@ -8,14 +8,6 @@
 
 *Click the image to open the live demo.*
 
-| | |
-|--|--|
-| **Open the demo** | https://udonsikalu.github.io/cxr-mi-sprints/ |
-| **In this repo** | [`demos/v18/`](demos/v18/) |
-| **Sister repo** | [cxr-mechanistic-interpretability](https://github.com/UdonsiKalu/cxr-mechanistic-interpretability) |
-| **Math (simple)** | [Unified justification — simple](https://github.com/UdonsiKalu/cxr-mechanistic-interpretability/blob/main/docs/Unified_Mathematical_Justification_Simple.pdf) |
-| **Math (advanced)** | [Unified justification — advanced](https://github.com/UdonsiKalu/cxr-mechanistic-interpretability/blob/main/docs/Unified_Mathematical_Justification_Advanced.pdf) |
-
 What you will see: Gate **OFF / status / Soft**, one write (`steer_d`), α slider, and the layer-27 SAE map. Soft is the working selective controller (closes contradiction leaks that status alone false-opens).
 
 ---
