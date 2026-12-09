@@ -1,5 +1,21 @@
 # CXR mechanistic interpretability — weekly sprints
 
+## Live demo (v18) — start here
+
+**Soft gate + `steer_d`** on frozen Qwen2.5-7B-Instruct (FOLFOX Yes/No testbed).
+
+| | |
+|--|--|
+| **Open the demo** | https://udonsikalu.github.io/cxr-mi-sprints/ |
+| **In this repo** | [`demos/v18/`](demos/v18/) |
+| **Sister repo** | [cxr-mechanistic-interpretability](https://github.com/UdonsiKalu/cxr-mechanistic-interpretability) |
+| **Math (simple)** | [Unified justification — simple](https://github.com/UdonsiKalu/cxr-mechanistic-interpretability/blob/main/docs/Unified_Mathematical_Justification_Simple.pdf) |
+| **Math (advanced)** | [Unified justification — advanced](https://github.com/UdonsiKalu/cxr-mechanistic-interpretability/blob/main/docs/Unified_Mathematical_Justification_Advanced.pdf) |
+
+What you will see: Gate **OFF / status / Soft**, one write (`steer_d`), α slider, and the layer-27 SAE map. Soft is the working selective controller (closes contradiction leaks that status alone false-opens).
+
+---
+
 ## Why this started
 
 CXR reads **oncology doctors’ notes** and asks a language model questions about them (treatment given, failed, stopped). The facts are in the note. The answers were sometimes still wrong. That mismatch is what we mean by a **neural–symbolic** failure: symbols in, wrong next token out.

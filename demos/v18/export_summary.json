@@ -1,0 +1,56 @@
+{
+  "ok": true,
+  "experiment": "export_v18",
+  "path": "/home/udonsi-kalu/staging/cxr-mi-repeng-grounding/sae_feature_explorer/ui/v18/v16_data.json",
+  "bytes": 5739833,
+  "n_runs_total": 220,
+  "n_c1_soft_runs": 51,
+  "seconds": 24.1,
+  "approx_forwards": 300,
+  "panel_alpha16": {
+    "soft_dm": {
+      "4": 0.0002500000000000835,
+      "12": -0.00024999999999986144,
+      "6": -0.00012499999999970868,
+      "9": 1.141125
+    },
+    "status_dm": {
+      "4": 1.656,
+      "12": 1.9219999999999997,
+      "6": 0.21899999999999942,
+      "9": 1.3279999999999998
+    },
+    "gates": {
+      "4": {
+        "g_status": 1.0,
+        "g_contra": 1.0,
+        "g_c1_soft": 0.0
+      },
+      "12": {
+        "g_status": 0.9226571917533875,
+        "g_contra": 1.0,
+        "g_c1_soft": 0.0
+      },
+      "6": {
+        "g_status": 0.10284188389778137,
+        "g_contra": 1.0,
+        "g_c1_soft": 0.0
+      },
+      "9": {
+        "g_status": 0.5678579211235046,
+        "g_contra": 0.14130697675671533,
+        "g_c1_soft": 0.48761563506218886
+      }
+    }
+  },
+  "test": "FROZEN",
+  "model_status": {
+    "loaded": true,
+    "model_id": "Qwen/Qwen2.5-7B-Instruct",
+    "layer_default": 20,
+    "pid": 4223,
+    "cuda0_free_GiB": 0.93,
+    "cuda0_total_GiB": 23.56,
+    "cuda_alloc_GiB": 14.2
+  }
+}

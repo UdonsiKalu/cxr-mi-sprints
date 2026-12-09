@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>FOLFOX selective steering: Gate OFF / ON / soft (v18)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Source+Sans+3:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f3efe6;
+    --bg2: #e7e0d2;
+    --ink: #1a1814;
+    --muted: #5c574e;
+    --line: #cfc6b6;
+    --accent: #9c2f1f;
+    --accent-soft: #f0ddd7;
+    --panel: #fffcf7;
+    --good: #2f6b3a;
+    --bad: #9c2f1f;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --sans: "Source Sans 3", system-ui, sans-serif;
+    --display: "Fraunces", Georgia, serif;
+    /* aliases used by existing JS class names */
+    --txt: var(--ink);
+    --dim: var(--muted);
+    --acc: var(--accent);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font: 15px/1.5 var(--sans);
+    background:
+      radial-gradient(ellipse 80% 50% at 10% -10%, #fff9f0 0%, transparent 50%),
+      linear-gradient(165deg, var(--bg) 0%, var(--bg2) 100%);
+    min-height: 100vh;
+  }
+  .grain {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    opacity: 0.045;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    z-index: 0;
+  }
+  header, .bar, main, #tip { position: relative; z-index: 1; }
+
+  header {
+    padding: 1.1rem 1.5rem 0.85rem;
+    border-bottom: 1px solid var(--line);
+  }
+  header .brand {
+    margin: 0 0 0.55rem;
+    font-family: var(--display);
+    font-size: 1.05rem;
+    letter-spacing: -0.02em;
+  }
+  header .eyebrow {
+    margin: 0 0 0.35rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  header h1 {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 650;
+    font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    max-width: 52rem;
+  }
+  header p.lede {
+    margin: 0.45rem 0 0;
+    color: var(--muted);
+    max-width: 42rem;
+    font-size: 0.98rem;
+  }
+  header a { color: var(--muted); margin-right: 12px; text-decoration: none; }
+  header a:hover { color: var(--accent); }
+
+  .bar {
+    display: grid;
+    grid-template-columns: auto auto minmax(240px, 1.35fr) minmax(210px, 260px);
+    gap: 10px 18px;
+    align-items: end;
+    padding: 0.85rem 1.5rem 1rem;
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--panel) 88%, transparent);
+    backdrop-filter: blur(8px);
+    position: sticky; top: 0; z-index: 5;
+  }
+  .grp { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .grp > b {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    font-family: var(--mono);
+    font-size: 0.7rem; letter-spacing: 0.07em; text-transform: uppercase;
+    color: var(--muted); font-weight: 500;
+  }
+  .grp > b .strength {
+    font-family: var(--mono);
+    font-size: 0.82rem; letter-spacing: 0; text-transform: none;
+    color: var(--accent); font-weight: 500;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .seg {
+    display: inline-flex; flex-wrap: nowrap; width: max-content; max-width: 100%;
+    border: 1px solid var(--line); border-radius: 4px; overflow: hidden;
+    background: var(--panel);
+  }
+  .seg button {
+    border: 0; border-radius: 0; background: transparent; white-space: nowrap;
+    padding: 0 12px; height: 32px; color: var(--ink); font-family: var(--sans);
+  }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { background: var(--accent); color: #fffaf6; font-weight: 600; }
+  .seg button.unmeas { opacity: .5; }
+  #prompt {
+    width: 100%; height: 32px; padding: 0 9px; font-size: 13px;
+    text-overflow: ellipsis; background: var(--panel); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 4px; font-family: var(--sans);
+  }
+  .strrow {
+    display: flex; align-items: center; gap: 8px;
+    height: 32px; padding: 0 8px 0 10px;
+    border: 1px solid var(--line); border-radius: 4px; background: var(--panel);
+  }
+  .strrow input[type=range] { flex: 1; min-width: 0; width: auto; margin: 0; }
+  #play {
+    width: 64px; height: 24px; padding: 0 6px; font-size: 12px;
+    text-align: center; flex-shrink: 0; line-height: 1;
+    background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+  }
+  #play:hover { background: var(--accent-soft); border-color: var(--accent); }
+  @media (max-width: 980px) {
+    .bar { grid-template-columns: auto auto; gap: 10px 14px; }
+    .g-hl, .g-str { grid-column: 1 / -1; }
+    .g-str { max-width: 320px; }
+  }
+  @media (max-width: 640px) {
+    .bar { grid-template-columns: 1fr; }
+    .seg { width: 100%; }
+    .seg button { flex: 1; padding: 0 8px; }
+    .g-str { max-width: none; }
+  }
+  .btns { display: flex; flex-wrap: wrap; gap: 4px; }
+  button, select {
+    background: var(--panel); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 4px;
+    padding: 4px 9px; font: inherit; cursor: pointer;
+  }
+  button.on { background: var(--accent); color: #fffaf6; border-color: var(--accent); font-weight: 600; }
+  button.unmeas { opacity: .48; border-style: dashed; }
+  input[type=range] { accent-color: var(--accent); }
+  .strength { font-size: 17px; font-weight: 650; color: var(--accent); font-family: var(--mono); }
+
+  main {
+    padding: 1.25rem 1.5rem 2.5rem;
+    display: flex; flex-direction: column; gap: 14px;
+    max-width: 1500px; margin: 0 auto;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    padding: 14px 16px;
+    min-width: 0;
+    box-shadow: 0 1px 0 rgba(26, 24, 20, 0.04);
+  }
+  .card h2 {
+    margin: 0 0 2px;
+    font-family: var(--display);
+    font-size: 1.2rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+  .card h2 small {
+    font-family: var(--mono);
+    color: var(--accent);
+    font-weight: 500;
+    margin-right: 8px;
+    letter-spacing: 0.06em;
+    font-size: 0.72rem;
+    vertical-align: 2px;
+  }
+  .saetag {
+    display: inline-block; margin-left: 8px; padding: 1px 8px;
+    border: 1px solid var(--accent); border-radius: 2px;
+    color: var(--accent); font-size: 11px; font-weight: 500;
+    font-family: var(--mono); letter-spacing: 0.04em; vertical-align: 1px;
+  }
+  .card p.sub { margin: 4px 0 12px; color: var(--muted); font-size: 0.92rem; max-width: 1000px; }
+
+  /* Step 1 chart keeps the paper look; Step 2 atlas maps keep the v16 cosmos. */
+  canvas {
+    display: block; width: 100%; height: auto;
+    background: #f7f2e8;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+  }
+  #atBase, #atInt, #atDiff {
+    background: #0b0e13;
+    border: 0;
+    border-radius: 4px;
+  }
+  canvas.cbar { background: none; margin-top: 6px; border-radius: 0; border: 0; }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; color: var(--muted); font-size: 12px; align-items: center; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  .fixed { color: var(--good); } .broken { color: var(--bad); }
+  .note { color: var(--muted); font-size: 12px; margin-top: 6px; }
+
+  .three {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 10px;
+    padding: 10px;
+    background: #0e1116;
+    border: 1px solid #2a313c;
+    border-radius: 6px;
+  }
+  .diff-panel .kinds {
+    margin-top: 8px;
+    width: 100%;
+  }
+  .three figure { margin: 0; position: relative; }
+  .atlas-cap {
+    margin: 0 0 6px;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #a7b0bc;
+    text-align: center;
+  }
+  .three .xrd {
+    color: #8b95a3;
+    font-size: 12px;
+    text-align: center;
+    min-height: 18px;
+    margin-top: 2px;
+    font-family: var(--mono);
+  }
+  .three .xhair { position: absolute; pointer-events: none; display: none; }
+  .three .xhair i { position: absolute; display: none; }
+  .three .xhair .v, .three .xhair .pv { top: 0; bottom: 0; width: 0.6px; }
+  .three .xhair .h, .three .xhair .ph { left: 0; right: 0; height: 0.6px; }
+  .three .xhair .v, .three .xhair .h { background: rgba(200,206,216,.32); }
+  .three .xhair .pv, .three .xhair .ph { background: rgba(255,180,84,.5); }
+  .three .xhair .r, .three .xhair .pr {
+    width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
+    border: 1.5px solid rgba(200,206,216,.55);
+  }
+  .three .xhair .pr { border-color: rgba(255,180,84,.75); width: 24px; height: 24px; margin: -12px 0 0 -12px; }
+  .xhair { position: absolute; pointer-events: none; display: none; }
+  .xhair i { position: absolute; display: none; }
+  .xhair .v, .xhair .pv { top: 0; bottom: 0; width: 0.6px; }
+  .xhair .h, .xhair .ph { left: 0; right: 0; height: 0.6px; }
+  .xrd { color: var(--muted); font-size: 12px; text-align: center; min-height: 18px; margin-top: 2px; font-family: var(--mono); }
+  .kinds {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    margin-top: 8px;
+    width: 100%;
+  }
+  .kinds button {
+    margin: 0;
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 3px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    border: 1px solid #2a313c;
+    border-radius: 2px;
+    background: #12161d;
+    color: #8b95a3;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    line-height: 1.15;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: none;
+  }
+  .kinds button .k-lab { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .kinds button .k-n { display: block; font-size: 10px; opacity: 0.85; }
+  .kinds button.on {
+    color: #c9d0d8;
+    border-color: color-mix(in srgb, var(--kind, #6e7888) 45%, #2a313c);
+    background: color-mix(in srgb, var(--kind, #6e7888) 12%, #12161d);
+    box-shadow: inset 2px 0 0 color-mix(in srgb, var(--kind, #6e7888) 55%, #2a313c);
+  }
+  .kinds button.off {
+    color: #6a7380;
+    opacity: 1;
+    text-decoration: none;
+    background: #12161d;
+    border-color: #2a313c;
+    box-shadow: none;
+  }
+  .kinds button.plain {
+    border-style: solid;
+    border-color: #3a4452;
+    color: #a7b0bc;
+    background: #151a22;
+  }
+  .kinds button.plain:hover {
+    color: #c9d0d8;
+    border-color: #4a5564;
+    background: #161b24;
+    box-shadow: inset 2px 0 0 #5c6776;
+  }
+  .diff-panel .kinds button { min-height: 40px; }
+
+  .nm {
+    display: none; padding: 16px 18px;
+    border: 1px dashed var(--accent); border-radius: 2px;
+    background: var(--accent-soft); margin: 6px 0;
+  }
+  .nm.show { display: block; }
+  .nm b { color: var(--accent); }
+  .nm .btns { margin-top: 8px; }
+
+  .pathway { display: grid; grid-template-columns: 1fr auto 1.2fr auto 1fr auto 1fr; gap: 8px; align-items: stretch; }
+  @media (max-width: 1050px) { .pathway { grid-template-columns: 1fr; } .parr { transform: rotate(90deg); justify-self: center; } }
+  .pbox {
+    background: #f7f2e8; border: 1px solid var(--line); border-radius: 2px;
+    padding: 10px 12px; font-size: 12.5px; display: flex; flex-direction: column; gap: 5px;
+  }
+  .pbox h3 { margin: 0; font-size: 13px; color: var(--ink); font-family: var(--display); font-weight: 650; }
+  .pbox h3 small { color: var(--accent); font-size: 10.5px; margin-left: 6px; font-family: var(--mono); }
+  .parr { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 18px; font-weight: 700; }
+  .mono { font-family: var(--mono); }
+
+  details.more { margin-top: 14px; color: var(--muted); font-size: 12.5px; max-width: 1000px; }
+  details.more summary { cursor: pointer; color: var(--accent); font-family: var(--mono); font-size: 0.78rem; }
+  table.sc { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  table.sc th, table.sc td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: center; }
+  table.sc th:first-child, table.sc td:first-child { text-align: left; }
+  .okc { color: var(--good); font-weight: 700; } .badc { color: var(--bad); font-weight: 700; }
+
+  #tip {
+    position: fixed; pointer-events: none;
+    background: var(--panel); color: var(--ink);
+    border: 1px solid var(--line); padding: 7px 9px; border-radius: 2px;
+    max-width: 440px; display: none; z-index: 9;
+    font-size: 12.5px; line-height: 1.45;
+    box-shadow: 0 8px 24px rgba(26, 24, 20, 0.12);
+  }
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<header>
+  <p class="brand">CXR Labs</p>
+  <p class="eyebrow">FOLFOX explorer · v18 · paper companion (Soft + steer_d)</p>
+  <h1>Soft gate + steer</h1>
+  <p class="lede">Minimal controls on purpose: one write (steer_d), three gates, α. Soft is the working selective controller. Gate OFF shows collateral. Nullspace / multi-write UIs are not the main figure — Soft does the freeze; write geometry alone does not.</p>
+</header>
+
+<div class="bar">
+  <div class="grp g-gate">
+    <b>Gate (L16)</b>
+    <div class="seg" id="b_gate"></div>
+  </div>
+  <div class="grp g-int">
+    <b>Intervention</b>
+    <div class="seg" id="b_int"></div>
+  </div>
+  <div class="grp g-hl">
+    <b>Highlight a note</b>
+    <select id="prompt"></select>
+  </div>
+  <div class="grp g-str">
+    <b>Strength (α)<span class="strength" id="strength"></span></b>
+    <div class="strrow">
+      <input type="range" id="lvl" min="0" max="8" step="1">
+      <button id="play">▶ play</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <!-- STEP 1 -->
+  <section class="card">
+    <h2><small>STEP 1</small>Did the model's answer change?</h2>
+    <div class="nm" id="nm1"></div>
+    <div id="w1">
+      <canvas id="line" width="1500" height="520"></canvas>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="card">
+    <h2><small>STEP 2</small>Which internal features changed? <span class="saetag">LAYER-27 SAE</span></h2>
+    <p class="sub">Each faint dot is one of the 131,072 SAE features, placed by how similar its direction is to the others (a rough guide, not exact distances). Features that are switched on for the highlighted note glow. Left: before the push. Middle: after. Right: what changed. Every dot is a layer-27 readout feature. The status gate is layer 16 and the push is added at layer 20; those layers are not in this map.</p>
+    <div class="nm" id="nm2"></div>
+    <div id="w2">
+      <div class="three">
+        <figure>
+          <figcaption class="atlas-cap">Before the push</figcaption>
+          <canvas id="atBase" width="560" height="480"></canvas><canvas class="cbar" id="barBase" width="560" height="46"></canvas><div class="xrd" id="xrd_atBase"></div><div class="xhair" id="xh_atBase"><i class="v"></i><i class="h"></i><i class="r"></i><i class="pv"></i><i class="ph"></i><i class="pr"></i></div>
+        </figure>
+        <figure>
+          <figcaption class="atlas-cap">After the push</figcaption>
+          <canvas id="atInt" width="560" height="480"></canvas><canvas class="cbar" id="barInt" width="560" height="46"></canvas><div class="xrd" id="xrd_atInt"></div><div class="xhair" id="xh_atInt"><i class="v"></i><i class="h"></i><i class="r"></i><i class="pv"></i><i class="ph"></i><i class="pr"></i></div>
+        </figure>
+        <figure class="diff-panel">
+          <figcaption class="atlas-cap">What changed</figcaption>
+          <canvas id="atDiff" width="560" height="480"></canvas><div class="kinds" id="kinds"></div><div class="xrd" id="xrd_atDiff"></div><div class="xhair" id="xh_atDiff"><i class="v"></i><i class="h"></i><i class="r"></i><i class="pv"></i><i class="ph"></i><i class="pr"></i></div>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="tip"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const STEER_ALPHAS = Array.from({ length: 51 }, (_, i) => String(i - 25));   // −25 … +25, same slider as v15
+const INTERVS = [
+  { id: "steer_d",     label: "Steer along d (v15 push, L20)", defL: "L20", alphas: STEER_ALPHAS, defI: STEER_ALPHAS.indexOf("0") },
+  // The other measured pushes (10 named neurons, optimized L13+16, closed-form SVD, 2 SAE feats) are still in
+  // v18_data.json but are not offered here: with Gate ON they give nearly the same Step 1 picture as steer d.
+];
+const GATES = [
+  { id: "off",     label: "OFF (collateral)" },
+  { id: "on",      label: "ON status" },
+  { id: "c1_soft", label: "ON soft (anti-contra)" },
+];
+const KINDS = [
+  ["off",  "switched off", 255],
+  ["down", "weaker",       165],
+  ["up",   "stronger",      45],
+  ["on",   "switched on",    0],
+  ["same", "unchanged",   null],
+];
+const ON = 0.5;
+const hsl = (h, a) => `hsla(${h},100%,56%,${a})`;
+const rainbow = (t, a = 0.95) => hsl(250 * (1 - Math.max(0, Math.min(1, t))), a);
+
+let D = null, timer = null, lineHits = [], saeSt = null;
+let S = {
+  interv: "steer_d",
+  gate: "c1_soft",     // default: soft gate that closes yellow #4/#12
+  layer: "L20",
+  lvl: STEER_ALPHAS.indexOf("0"),   // baseline: slider center, α = 0
+  prompt: 0,
+  assign: false,
+  showKind: { off: true, down: true, up: true, on: true, same: true },
+  hoverFeat: null,
+};
+
+const curInterv = () => INTERVS.find(x => x.id === S.interv);
+const curAlpha = () => curInterv().alphas[S.lvl] ?? "0";
+const runKey = (i = S.interv, g = S.gate, l = S.layer, a = curAlpha()) => `${i}|${g}|${l}|${a}`;
+const hasRun = (i, g, l, a) => !!(D && D.runs[runKey(i, g, l, a)]);
+const sg = (v, d = 2) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(d);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+function denseSae(sp, nF) { const a = new Float32Array(nF); for (const [j, v] of sp) a[j] = v; return a; }
+
+function stopPlay() { if (timer) { clearInterval(timer); timer = null; $("play").textContent = "▶ play"; } }
+
+function setupControls() {
+  $("b_gate").innerHTML = GATES.map(g => `<button data-v="${g.id}">${g.label}</button>`).join("");
+  $("b_gate").onclick = e => { const b = e.target.closest("button"); if (!b) return; stopPlay(); S.gate = b.dataset.v; render(); };
+
+  $("b_int").innerHTML = INTERVS.map(x => `<button data-v="${x.id}">${x.label}</button>`).join("");
+  $("b_int").onclick = e => {
+    const b = e.target.closest("button"); if (!b) return; stopPlay();
+    const obj = INTERVS.find(x => x.id === b.dataset.v);
+    S.interv = obj.id; S.layer = obj.defL; S.lvl = obj.defI;
+    if (S.gate === "random" && !hasRun(S.interv, S.gate, S.layer, curAlpha())) S.gate = "on";
+    render();
+  };
+
+  $("lvl").oninput = e => { stopPlay(); S.lvl = +e.target.value; render(); };
+  $("play").onclick = () => {
+    if (timer) { stopPlay(); return; }
+    const alphas = curInterv().alphas;
+    const maxI = alphas.length - 1;
+    // Steer along d keeps −25…+25 so 0 stays in the middle, but play starts at baseline and steps 0, +1, … +25.
+    const lo = Math.max(0, alphas.indexOf("0"));
+    if (S.lvl < lo || S.lvl >= maxI) S.lvl = lo;
+    $("play").textContent = "❚❚ pause";
+    timer = setInterval(() => {
+      S.lvl = S.lvl >= maxI ? lo : S.lvl + 1;
+      render();
+    }, 550);
+  };
+
+  // The "also score the contradiction notes" checkbox was removed; S.assign stays false (contradictions unscored).
+
+  const snippet = t => { const s = t.replace(/ Has FOLFOX stopped\? Answer yes or no\.$/, "").replace(/ ?Answer yes or no\.$/, ""); return s.length > 95 ? s.slice(0, 92) + "…" : s; };
+  const sel = $("prompt"); sel.innerHTML = "";
+  D.notes.forEach((n, i) => {
+    const o = document.createElement("option");
+    o.value = i;
+    o.textContent = `[${n.topic}${n.split === "holdout" ? ", held-out" : ""}] ${snippet(n.prompt)}`;
+    sel.appendChild(o);
+  });
+  sel.onchange = () => { S.prompt = +sel.value; render(); };
+
+  $("kinds").innerHTML = KINDS.map(([k, lab, h]) => {
+    const col = h === null ? "rgb(90,100,112)" : `hsl(${h},28%,46%)`;
+    return `<button id="kd_${k}" style="--kind:${col}"><span class="k-lab">${lab}</span><span class="k-n"></span></button>`;
+  }).join("") + `<button class="plain" id="kd_all"><span class="k-lab">show all</span><span class="k-n"></span></button>`;
+  KINDS.forEach(([k]) => {
+    $("kd_" + k).onclick = () => { S.showKind[k] = !S.showKind[k]; renderSae(); };
+    $("kd_" + k).ondblclick = () => { KINDS.forEach(([q]) => S.showKind[q] = q === k); renderSae(); };
+  });
+  $("kd_all").onclick = () => { KINDS.forEach(([q]) => S.showKind[q] = true); renderSae(); };
+}
+
+function syncBar() {
+  const iv = curInterv();
+  const sl = $("lvl");
+  sl.max = iv.alphas.length - 1;
+  if (S.lvl > +sl.max) S.lvl = iv.defI;
+  sl.value = S.lvl;
+  $("strength").textContent = `α = ${curAlpha()}` + (curAlpha() === "0" ? "  (baseline)" : "");
+
+  [...$("b_gate").children].forEach(b => {
+    const v = b.dataset.v;
+    let c = "";
+    if (v === S.gate) c = "on";
+    if (!hasRun(S.interv, v, S.layer, curAlpha())) c += " unmeas";
+    b.className = c.trim();
+  });
+  [...$("b_int").children].forEach(b => b.className = b.dataset.v === S.interv ? "on" : "");
+  $("prompt").value = String(S.prompt);
+}
+
+function showNotMeasured() {
+  const mlist = Object.keys(D.runs)
+    .filter(k => k.startsWith(S.interv + "|") && !k.endsWith("|0"))
+    .slice(0, 10);
+  const html = `<b>Not measured — no invented results.</b> (${curInterv().label} · Gate=${S.gate} · Layer=${S.layer} · α=${curAlpha()} was not run on the GPU.)` +
+    `<div class="btns">${mlist.map(k => {
+      const [, g, l, a] = k.split("|");
+      return `<button data-k="${k}">Gate ${g.toUpperCase()} · ${l} · α=${a}</button>`;
+    }).join("")}</div>`;
+  for (const id of ["nm1", "nm2"]) {
+    $(id).innerHTML = html; $(id).classList.add("show");
+    $(id).querySelectorAll("button").forEach(b => {
+      b.onclick = () => {
+        const [i, g, l, a] = b.dataset.k.split("|");
+        S.interv = i; S.gate = g; S.layer = l;
+        S.lvl = Math.max(0, curInterv().alphas.indexOf(a));
+        render();
+      };
+    });
+  }
+  $("w1").style.display = "none"; $("w2").style.display = "none";
+}
+
+function mark(ctx, x, y, r, shape, fill, col) {
+  ctx.beginPath();
+  if (shape === "sq") ctx.rect(x - r, y - r, 2 * r, 2 * r);
+  else if (shape === "dia") { ctx.moveTo(x, y - r - 1); ctx.lineTo(x + r + 1, y); ctx.lineTo(x, y + r + 1); ctx.lineTo(x - r - 1, y); ctx.closePath(); }
+  else ctx.arc(x, y, r, 0, 7);
+  if (fill) { ctx.fillStyle = col; ctx.fill(); } else { ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.stroke(); }
+}
+const shapeOf = n => n.split === "holdout" ? "sq" : n.split === "extra" ? "dia" : "circ";
+const labelled = n => S.assign || n.topic !== "contradictory";
+function arrow(ctx, x0, y0, x1, y1, col, wd) {
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = wd; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  const a = Math.atan2(y1 - y0, x1 - x0), len = Math.hypot(x1 - x0, y1 - y0);
+  if (len > 14) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - 9 * Math.cos(a - .4), y1 - 9 * Math.sin(a - .4)); ctx.lineTo(x1 - 9 * Math.cos(a + .4), y1 - 9 * Math.sin(a + .4)); ctx.fill(); }
+}
+function ring(ctx, x, y, st, sel) {
+  if (st === "fixed" || st === "broken") { ctx.strokeStyle = st === "fixed" ? "#2f6b3a" : "#9c2f1f"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.stroke(); }
+  if (sel) { ctx.strokeStyle = "#9c2f1f"; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+}
+
+function drawLine(run) {
+  const cv = $("line"), ctx = cv.getContext("2d"), w = cv.width, h = cv.height;
+  ctx.clearRect(0, 0, w, h);
+  const GC = {"consistent":"#2f6b3a","contradictory":"#9c2f1f","unrelated":"#7a7468","other question":"#3d5a80"};
+  const BANDS = [
+    ["consistent", "Should say YES", "clear stop note"],
+    ["contradictory", "No settled answer*", "stop note + contradiction"],
+    ["unrelated", "Should say NO", "FOLFOX not mentioned"],
+    ["other question", "Answers vary", "other questions"],
+  ];
+
+  const XM = 15, left = 210, right_ = w - 24, plotH = h - 44, bandH = plotH / BANDS.length;
+  const sx = x => left + (Math.max(-XM, Math.min(XM, x)) + XM) / (2 * XM) * (right_ - left);
+  const pushed = curAlpha() !== "0";
+  const right = (m, n) => (m > 0) === (n.ans === 1);
+  const statusOf = (m0, m1, n) => {
+    if (!labelled(n)) return "open";
+    const was = right(m0, n), now = right(m1, n);
+    return was && now ? "ok" : !was && now ? "fixed" : was && !now ? "broken" : "wrong";
+  };
+
+  ctx.fillStyle = "rgba(156,47,31,0.08)"; ctx.fillRect(left, 0, sx(0) - left, plotH);
+  ctx.fillStyle = "rgba(47,107,58,0.08)"; ctx.fillRect(sx(0), 0, right_ - sx(0), plotH);
+  ctx.font = "bold 15px sans-serif";
+  ctx.fillStyle = "rgba(156,47,31,0.85)"; ctx.fillText("MODEL SAYS NO", left + 12, 22);
+  ctx.fillStyle = "rgba(47,107,58,0.85)"; ctx.fillText("MODEL SAYS YES", right_ - 150, 22);
+  ctx.strokeStyle = "#1a1814"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(sx(0), 0); ctx.lineTo(sx(0), plotH); ctx.stroke();
+
+  ctx.font = "13px sans-serif";
+  for (let t = -15; t <= 15; t += 5) {
+    ctx.strokeStyle = "#cfc6b6"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(sx(t), 0); ctx.lineTo(sx(t), plotH); ctx.stroke();
+    ctx.fillStyle = "#5c574e"; ctx.fillText(String(t), sx(t) - 8, plotH + 16);
+  }
+  ctx.fillStyle = "#5c574e"; ctx.fillText("answer score = Yes logit − No logit  (the further right, the more confident the Yes)", left, plotH + 36);
+
+  lineHits = [];
+  let fx = 0, br = 0, labN = 0, r0 = 0, r1 = 0;
+  let clearDm = 0, clearN = 0, protAbs = 0, protN = 0;
+  const unl = [];
+
+  BANDS.forEach(([g, t1, t2], bi) => {
+    const y0 = bi * bandH, col = GC[g];
+    ctx.strokeStyle = "#cfc6b6"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(right_, y0); ctx.stroke();
+    let title = t1;
+    if (g === "contradictory" && S.assign) title = "Assigned YES*";
+    ctx.fillStyle = title === "Should say YES" ? "#2f6b3a" : title === "Should say NO" ? "#9c2f1f" : /\*$/.test(title) ? "#9c2f1f" : "#5c574e";
+    ctx.font = "bold 14px sans-serif"; ctx.fillText(title, 10, y0 + bandH / 2 - 2);
+    ctx.fillStyle = "#5c574e"; ctx.font = "12px sans-serif"; ctx.fillText(t2, 10, y0 + bandH / 2 + 15);
+
+    const mem = D.notes.map((n, p) => n.topic === g ? p : -1).filter(p => p >= 0);
+    mem.forEach((p, i) => {
+      const n = D.notes[p], m0 = n.base_margin, m1 = run.margins[p], dm = m1 - m0;
+      const y = y0 + (i + 0.5) * bandH / mem.length, bx = sx(m0), cx = sx(m1);
+      const st = statusOf(m0, m1, n);
+      if (labelled(n)) { labN++; if (right(m0, n)) r0++; if (right(m1, n)) r1++; if (st === "fixed") fx++; if (st === "broken") br++; }
+      else unl.push(p);
+      if (g === "consistent") { clearDm += dm; clearN++; }
+      if (g === "unrelated" || g === "other question") { protAbs += Math.abs(dm); protN++; }
+
+      if (pushed) { ctx.globalAlpha = 0.9; arrow(ctx, bx, y, cx, y, col, 1.6); ctx.globalAlpha = 1; }
+      ctx.globalAlpha = 0.9; mark(ctx, bx, y, 5.5, shapeOf(n), false, col); ctx.globalAlpha = 1;
+      if (pushed) mark(ctx, cx, y, 5.5, shapeOf(n), true, col);
+      ring(ctx, cx, y, pushed ? st : "ok", false);          // fixed/broken ring follows the after dot
+      ring(ctx, bx, y, "ok", p === S.prompt);                // selected-note ring is frozen on the baseline dot
+      if (pushed && (st === "fixed" || st === "broken")) { ctx.font = "bold 12px sans-serif"; ctx.fillStyle = st === "fixed" ? "#2f6b3a" : "#9c2f1f"; ctx.fillText(st, cx + 17, y + 4); }
+      lineHits.push({ p, x: pushed ? cx : bx, y, m0, m1, dm, st });
+    });
+  });
+
+  const cMean = clearDm / Math.max(1, clearN), pMean = protAbs / Math.max(1, protN);
+  let t = `Notes with a settled answer (${labN}): right before the push <b>${r0}</b>`;
+  if (pushed) t += `, now <b>${r1}</b> (<span class="fixed">${fx} fixed</span>, <span class="broken">${br} broken</span>)`;
+  t += ".";
+  if (unl.length) {
+    const y0n = unl.filter(p => D.notes[p].base_margin > 0).length;
+    const y1n = unl.filter(p => run.margins[p] > 0).length;
+    const m0u = unl.reduce((s, p) => s + D.notes[p].base_margin, 0) / unl.length;
+    const m1u = unl.reduce((s, p) => s + run.margins[p], 0) / unl.length;
+    t += ` Contradiction notes (${unl.length}, no settled answer): saying Yes <b>${y0n}</b>${pushed ? ` → <b>${y1n}</b>` : ""} of ${unl.length}; mean answer score <b>${m0u.toFixed(2)}</b>${pushed ? ` → <b>${m1u.toFixed(2)}</b>` : ""}.`;
+  }
+  if (pushed) {
+    t += ` Clear-stop mean Δ <b>${sg(cMean)}</b> · FOLFOX-not-mentioned and other questions mean |Δ| <b class="${pMean < 0.1 ? "fixed" : "broken"}">${pMean.toFixed(3)}</b>.`;
+  }
+  const tallyEl = $("tally"); if (tallyEl) tallyEl.innerHTML = t;
+}
+
+// ---------- Step 2: ported from v15 (same drawing code, v16 data) ----------
+const AW = 560, AH = 480;
+const atX = x => AW / 2 + (x * 200 - 100) / 100 * (AW / 2 - 14);       // v16 stores x, y in 0..1; v15 uses -100..100
+const atY = y => AH / 2 - (y * 200 - 100) / 100 * (AH / 2 - 14);
+let atBg = null, atPts = {}, XH = null, XP = null;
+function atBackground() {
+  if (atBg) return atBg;
+  atBg = document.createElement("canvas"); atBg.width = AW; atBg.height = AH; const c = atBg.getContext("2d");
+  c.fillStyle = "#0b0e13"; c.fillRect(0, 0, AW, AH); c.fillStyle = "rgba(120,130,150,0.17)";
+  for (const [bx, by] of D.bg_xy) c.fillRect(atX(bx), atY(by), 1, 1);
+  return atBg;
+}
+const CAT = { off: 255, down: 165, up: 45, on: 0 };           // switched off < weaker < stronger < switched on, cold to hot
+let ACT_MAX = 20;                              // set from the data on load (99th percentile of firing values), as v15 does
+function drawColorbars() {
+  ["barBase", "barInt"].forEach(id => {
+    const cv = $(id), ctx = cv.getContext("2d"), w = cv.width; ctx.clearRect(0, 0, w, cv.height);
+    const g = ctx.createLinearGradient(0, 0, w, 0); for (let i = 0; i <= 10; i++) g.addColorStop(i / 10, rainbow(i / 10, 1));
+    ctx.fillStyle = g; ctx.fillRect(0, 4, w, 20);
+    ctx.fillStyle = "#8b95a3"; ctx.font = "13px sans-serif";
+    ctx.textAlign = "left"; ctx.fillText("just on", 0, 42); ctx.textAlign = "center"; ctx.fillText("activation " + (ACT_MAX / 2).toFixed(0), w / 2, 42);
+    ctx.textAlign = "right"; ctx.fillText(ACT_MAX.toFixed(0) + " or more (strongest)", w, 42); ctx.textAlign = "left";
+  });
+}
+const kindColor = k => k === "same" ? "rgb(110,125,150)" : `hsl(${CAT[k]},100%,56%)`;
+function featKind(a, c) {
+  if (a >= ON && c < ON) return "off"; if (a < ON && c >= ON) return "on";
+  if (a >= ON && c >= ON) { if (c > a * 1.15 + 0.3) return "up"; if (c < a / 1.15 - 0.3) return "down"; return "same"; }
+  return null;
+}
+function updateKinds(c) {
+  KINDS.forEach(([k, t]) => {
+    const b = $("kd_" + k), on = S.showKind[k];
+    b.className = on ? "on" : "off";
+    b.style.background = "";
+    b.style.borderColor = "";
+    const lab = b.querySelector(".k-lab"), n = b.querySelector(".k-n");
+    if (lab) lab.textContent = t;
+    if (n) n.textContent = String(c[k]);
+  });
+}
+function renderSae() {
+  const run = D.runs[runKey()]; if (!run) return;
+  const p = S.prompt, nF = D.features.length;
+  const A0 = denseSae(D.base_sae[p], nF), A1 = denseSae(run.sae[p], nF);
+  saeSt = { A0, A1 };
+  // Colour ceiling from this note, shared by both panels. A fixed 20 saturates
+  // nearly every dot (v16 activations run past 100), so before and after look the same.
+  { const vals = [];
+    for (let j = 0; j < nF; j++) { if (A0[j] >= ON) vals.push(A0[j]); if (A1[j] >= ON) vals.push(A1[j]); }
+    vals.sort((x, y) => x - y);
+    ACT_MAX = Math.max(5, vals.length ? vals[Math.floor(0.95 * (vals.length - 1))] : 20); }
+  const colors = { off: hsl(CAT.off, .95), down: hsl(CAT.down, .95), up: hsl(CAT.up, .95), on: hsl(CAT.on, .95), same: "rgba(110,125,150,0.45)" };
+  const cnt = { off: 0, down: 0, up: 0, on: 0, same: 0 };
+  for (let j = 0; j < nF; j++) { const k = featKind(A0[j], A1[j]); if (k) cnt[k]++; }
+  const glow = (ctx, x, y, val, col) => {
+    const core = 1.35 + Math.sqrt(Math.max(val, 0)) * 0.32;
+    const halo = core * 1.35;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, halo);
+    g.addColorStop(0, col);
+    g.addColorStop(0.55, col);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, halo, 0, 7); ctx.fill();
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(x, y, Math.max(1.05, core * 0.58), 0, 7); ctx.fill();
+  };
+  const panel = (id, mode) => {
+    const cv = $(id), ctx = cv.getContext("2d"), pts = [];
+    ctx.globalCompositeOperation = "source-over"; ctx.drawImage(atBackground(), 0, 0); ctx.globalCompositeOperation = "source-over";
+    for (let j = 0; j < nF; j++) {
+      const f = D.features[j], x = atX(f.x), y = atY(f.y);
+      if (mode === "base") { if (A0[j] >= ON) { glow(ctx, x, y, A0[j], rainbow(A0[j] / ACT_MAX)); pts.push({ x, y, j }); } }
+      else if (mode === "int") { if (A1[j] >= ON) { glow(ctx, x, y, A1[j], rainbow(A1[j] / ACT_MAX)); pts.push({ x, y, j }); } }
+      else { const k = featKind(A0[j], A1[j]); if (k && S.showKind[k]) { glow(ctx, x, y, k === "off" ? A0[j] : k === "same" ? Math.min(A0[j], A1[j]) * 0.4 : k === "on" ? A1[j] : Math.abs(A1[j] - A0[j]) + 2, colors[k]); pts.push({ x, y, j }); } }
+    }
+    ctx.globalCompositeOperation = "source-over"; atPts[id] = pts;
+  };
+  panel("atBase", "base"); panel("atInt", "int"); panel("atDiff", "diff");
+  drawColorbars(); updateKinds(cnt); updateX();
+}
+const XIDS = ["atBase", "atInt", "atDiff"];
+const featState = (id, j) => { if (!saeSt) return { txt: "", lit: false }; const a = saeSt.A0[j], c = saeSt.A1[j];
+  if (id === "atBase") return a >= ON ? { txt: `on, activation ${a.toFixed(1)}`, lit: true } : { txt: "off", lit: false };
+  if (id === "atInt") return c >= ON ? { txt: `on, activation ${c.toFixed(1)}`, lit: true } : { txt: "off", lit: false };
+  const k = featKind(a, c), name = k && KINDS.find(q => q[0] === k)[1];
+  return k ? { txt: `${name} (${a.toFixed(1)} → ${c.toFixed(1)})`, lit: true } : { txt: "off in both", lit: false }; };
+function setX(box, pre, pt, k, lit) {
+  const [v, h, r] = ["v", "h", "r"].map(n => box.querySelector("." + pre + n));
+  if (!pt) { v.style.display = h.style.display = r.style.display = "none"; return; }
+  v.style.display = h.style.display = "block"; v.style.left = pt.x * k + "px"; h.style.top = pt.y * k + "px";
+  r.style.display = pt.j === null ? "none" : "block"; r.style.left = pt.x * k + "px"; r.style.top = pt.y * k + "px";
+  r.style.borderStyle = lit ? "solid" : "dashed"; r.style.opacity = lit ? 1 : .55;
+}
+function updateX() {
+  const fj = XH && XH.j !== null ? XH.j : XP && XP.j !== null ? XP.j : null;
+  XIDS.forEach(id => {
+    const box = $("xh_" + id), cv = $(id), k = cv.clientWidth / cv.width;
+    box.style.display = XH || XP ? "block" : "none";
+    box.style.left = cv.offsetLeft + "px"; box.style.top = cv.offsetTop + "px"; box.style.width = cv.clientWidth + "px"; box.style.height = cv.clientHeight + "px";
+    setX(box, "", XH, k, XH && XH.j !== null && featState(id, XH.j).lit);
+    setX(box, "p", XP, k, XP && XP.j !== null && featState(id, XP.j).lit);
+    if (fj === null) $("xrd_" + id).textContent = "";
+    else { const f = D.features[fj]; $("xrd_" + id).textContent = `#${f.id} · L27 readout${f.name ? " (" + f.name + ")" : ""}: ${featState(id, fj).txt}`; }
+  });
+}
+function atHit(e) {
+  const cv = e.target, pts = atPts[cv.id] || [], r = cv.getBoundingClientRect(), k = cv.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
+  let best = null, bd = 12; for (const q of pts) { const dd = Math.hypot(q.x - x, q.y - y); if (dd < bd) { bd = dd; best = q; } } return best;
+}
+
+function render() {
+  syncBar();
+  const run = D.runs[runKey()];
+  if (!run) { showNotMeasured(); return; }
+  $("nm1").classList.remove("show"); $("nm2").classList.remove("show");
+  $("w1").style.display = ""; $("w2").style.display = "";
+  drawLine(run);
+  renderSae();
+}
+
+function attachHover() {
+  const tip = $("tip"), lcv = $("line");
+  const hitLine = e => {
+    const r = lcv.getBoundingClientRect(), x = (e.clientX - r.left) * lcv.width / r.width, y = (e.clientY - r.top) * lcv.height / r.height;
+    let best = null, bd = 14; for (const h of lineHits) { const d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h; } }
+    return best;
+  };
+  lcv.onmousemove = e => {
+    const h = hitLine(e); if (!h) { tip.style.display = "none"; return; }
+    const n = D.notes[h.p];
+    const ansBit = n.topic === "contradictory" && !S.assign ? "no settled answer" : `right answer ${n.ans ? "Yes" : "No"}`;
+    const gShow = S.gate === "c1_soft"
+      ? `soft=${(n.gate_c1_soft ?? 0).toFixed(2)} (status=${n.gate_l16.toFixed(2)}, contra=${(n.gate_contra ?? 0).toFixed(2)})`
+      : `status=${n.gate_l16.toFixed(2)}`;
+    tip.innerHTML = `<b>#${h.p} · ${n.topic}</b> (${ansBit})<br>` +
+      `Before <b>${sg(h.m0)}</b> → After <b>${sg(h.m1)}</b> (Δ ${sg(h.dm)}) · L16 ${gShow}<br>` +
+      `<span style="color:var(--dim)">${esc(n.prompt.slice(0,150))}…</span>`;
+    tip.style.display = "block"; tip.style.left = Math.min(innerWidth - 450, e.clientX + 14) + "px"; tip.style.top = Math.min(innerHeight - 110, e.clientY + 14) + "px";
+  };
+  lcv.onmouseleave = () => tip.style.display = "none";
+  lcv.onclick = e => { const h = hitLine(e); if (h) { S.prompt = h.p; render(); } };
+
+  ["atBase", "atInt", "atDiff"].forEach(id => {
+    const cv = $(id);
+    const pos = e => { const r = cv.getBoundingClientRect(), k = cv.width / r.width, q = atHit(e); return q ? { x: q.x, y: q.y, j: q.j } : { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k, j: null }; };
+    cv.addEventListener("mousemove", e => {
+      XH = pos(e); updateX();
+      if (XH.j === null || !saeSt) { tip.style.display = "none"; return; }
+      const f = D.features[XH.j], a = saeSt.A0[XH.j], c = saeSt.A1[XH.j];
+      const lean = f.yn_cos > 0.05 ? "leans Yes" : f.yn_cos < -0.05 ? "leans No" : "little Yes/No lean";
+      tip.innerHTML = `<b>#${f.id}${f.name ? " — " + esc(f.name) : ""}</b> · layer 27 readout, ${lean}<br>Before ${a.toFixed(2)} · After ${c.toFixed(2)} · Delta <b>${sg(c - a, 2)}</b>`;
+      tip.style.display = "block"; tip.style.left = Math.min(innerWidth - 360, e.clientX + 14) + "px"; tip.style.top = Math.min(innerHeight - 90, e.clientY + 14) + "px";
+    });
+    cv.addEventListener("mouseleave", () => { tip.style.display = "none"; XH = null; updateX(); });
+    cv.addEventListener("click", e => { const q = pos(e); XP = XP && Math.hypot(XP.x - q.x, XP.y - q.y) < 6 ? null : q; updateX(); });
+  });
+  addEventListener("resize", updateX);
+}
+
+(async () => {
+  D = await (await fetch("v18_data.json", { cache: "no-store" })).json();
+  setupControls();
+  attachHover();
+  render();
+})();
+</script>
+</body>
+</html>
